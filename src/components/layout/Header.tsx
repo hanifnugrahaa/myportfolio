@@ -6,9 +6,10 @@ import { useLenis } from 'lenis/react';
 interface HeaderProps {
   toggleTheme: () => void;
   theme?: string;
+  introPending?: boolean;
 }
 
-const Header: React.FC<HeaderProps> = ({ toggleTheme }) => {
+const Header: React.FC<HeaderProps> = ({ toggleTheme, introPending }) => {
   const { t, i18n } = useTranslation();
   const lenis = useLenis();
 
@@ -30,7 +31,7 @@ const Header: React.FC<HeaderProps> = ({ toggleTheme }) => {
   };
 
   return (
-    <header className="main-header">
+    <header className="main-header" data-intro-pending={introPending ? '' : undefined} inert={introPending}>
       <div className="flex justify-between items-center w-full">
         <a href="#home" onClick={handleNavClick} className="font-bold text-2xl bg-gradient-to-tr from-[var(--text-primary)] to-[var(--text-secondary)] bg-clip-text text-transparent">HN.</a>
         

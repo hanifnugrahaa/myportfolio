@@ -105,9 +105,10 @@ const Admin: React.FC = () => {
           {activeTab === 'dashboard' && (
             <motion.div
               key="dashboard"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
               className="flex flex-col gap-6"
             >
               <AdminOverview projects={projects} activities={activities}
@@ -120,9 +121,10 @@ const Admin: React.FC = () => {
           {activeTab === 'projects' && (
             <motion.div
               key="projects"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
             >
               <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
                 <h2 className="text-xl font-bold flex items-center gap-2">

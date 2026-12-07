@@ -7,6 +7,8 @@ import {
   useTransform,
   useMotionValue,
   useVelocity,
+  useInView,
+  useReducedMotion,
   useAnimationFrame
 } from 'framer-motion';
 import './GiantTypography.css';
@@ -28,19 +30,25 @@ const GiantTypography: React.FC<GiantTypographyProps> = ({
   speed = 1
 }) => {
   const baseX = useMotionValue(0);
+  const container = useRef<HTMLDivElement>(null);
+  const inView = useInView(container);
+  const reduceMotion = useReducedMotion();
   const { scrollY } = useScroll();
   const scrollVelocity = useVelocity(scrollY);
   const smoothVelocity = useSpring(scrollVelocity, {
     damping: 50,
     stiffness: 400
   });
-  const velocityFactor = useTransform(smoothVelocity, [-1000, 0, 1000], [3, 0, 3], {
-    clamp: false
+  const velocityFactor = useTransform(smoothVelocity, [-1000, 0, 1000], [3, 0, 3]);
+  const blur = useTransform(smoothVelocity, (velocity) => {
+    const radius = Math.min(2.5, Math.max(0, (Math.abs(velocity) - 250) / 600));
+    return radius < 0.1 ? 'none' : `blur(${radius.toFixed(1)}px)`;
   });
 
   const directionFactor = useRef<number>(direction === 'left' ? -1 : 1);
 
   useAnimationFrame((_, delta) => {
+    if (!inView || reduceMotion) return;
     let moveBy = directionFactor.current * speed * (delta / 16); // normalize delta to 60fps (16.6ms)
 
     const currentVelocity = smoothVelocity.get();
@@ -62,7 +70,8 @@ const GiantTypography: React.FC<GiantTypographyProps> = ({
   const x = useTransform(baseX, (v) => `${wrap(-50, 0, v)}%`);
 
   return (
-    <div className="giant-typography-container">
+    <motion.div ref={container} className="giant-typography-container"
+      style={{ '--scroll-motion-blur': inView && !reduceMotion ? blur : 'none' } as import('framer-motion').MotionStyle}>
       <motion.div 
         className="giant-typography-wrapper"
         style={{ x }}
@@ -73,7 +82,7 @@ const GiantTypography: React.FC<GiantTypographyProps> = ({
         <span className="giant-text outline-text">{text}</span>
         <span className="giant-text solid-text">{text}</span>
       </motion.div>
-    </div>
+    </motion.div>
   );
 };
 

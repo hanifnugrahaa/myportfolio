@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Upload } from 'lucide-react';
 import { uploadPortfolioFile } from '../../lib/portfolioStore';
 
-export default function PortfolioUpload({ types, disabled, onPending, onUploaded }: {
+export default function PortfolioUpload({ label, types, disabled, onPending, onUploaded }: {
+  label: string;
   types: string[];
   disabled?: boolean;
   onPending: (pending: boolean) => void;
@@ -31,8 +33,9 @@ export default function PortfolioUpload({ types, disabled, onPending, onUploaded
 
   return (
     <div className="col-span-full grid gap-1 text-sm">
-      <label className="w-fit cursor-pointer rounded-lg border border-neutral-700 px-3 py-2 focus-within:ring-2">
-        {busy ? 'Mengunggah…' : 'Unggah file publik'}
+      <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-white px-3 py-2 font-semibold text-neutral-950 hover:bg-neutral-200 focus-within:ring-2 focus-within:ring-sky-400 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+        <Upload size={16} aria-hidden="true" />
+        {busy ? 'Mengunggah…' : label}
         <input type="file" className="sr-only" accept={types.join(',')} disabled={disabled || busy}
           onChange={event => {
             const file = event.currentTarget.files?.[0];
@@ -40,6 +43,7 @@ export default function PortfolioUpload({ types, disabled, onPending, onUploaded
             if (file) void upload(file);
           }} />
       </label>
+      {busy && <p role="status" className="sr-only">File sedang diunggah.</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
     </div>
   );

@@ -14,7 +14,7 @@
 }
 
 .val-loading-bg-top-left {
-  clip-path: polygon(0 0, 100% 0, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 100% 1%, 1% 100%, 0 100%);
 }
 
 .val-loading-bg-bottom-right {
@@ -84,6 +84,7 @@
 }
 
 .val-tagline {
+  min-height: 2lh;
   font-size: 1.5rem;
   letter-spacing: 4px;
   text-transform: uppercase;
@@ -101,6 +102,7 @@
 }
 
 .val-progress-number {
+  font-variant-numeric: tabular-nums;
   font-size: 6rem;
   color: var(--val-light);
   line-height: 1;

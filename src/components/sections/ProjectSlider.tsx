@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 
 import ProjectCard from '../ui/ProjectCard';
@@ -29,16 +28,6 @@ const ProjectSlider: React.FC = () => {
     };
     fetchProjects();
   }, []);
-  
-  useEffect(() => {
-    if (!loading && projectsList.length > 0) {
-      // Force GSAP to recalculate all trigger positions after DOM has painted the cards
-      setTimeout(() => {
-        ScrollTrigger.sort();
-        ScrollTrigger.refresh();
-      }, 100);
-    }
-  }, [loading, projectsList]);
   
   const containerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -94,7 +83,7 @@ const ProjectSlider: React.FC = () => {
     });
 
     return () => mm.revert();
-  }, { scope: containerRef, dependencies: [projectsList, loading] });
+  }, { scope: containerRef, dependencies: [projectsList, loading], revertOnUpdate: true });
 
   const handleCardClick = (project: Project) => {
     setSelectedProject(project);

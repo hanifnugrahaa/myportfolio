@@ -1,94 +1,75 @@
 // src/components/LoadingScreen.tsx
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import './LoadingScreen.css';
 
 interface LoadingScreenProps {
   onComplete: () => void;
 }
 
+const bootSequences = [
+  "INITIALIZING HANIF NUGRAHA...",
+  "GADJAH MADA UNIVERSITY..",
+  "IOT ENGINEER..",
+  "IT CODING TEACHER..",
+  "SOFTWARE ENGINEER..",
+  "READY...?!",
+];
+
 const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
+  const reduceMotion = useReducedMotion();
+  const duration = reduceMotion ? 300 : 1500;
+  const holdDuration = reduceMotion ? 120 : 320;
   const [progress, setProgress] = useState(0);
-  const [bootText, setBootText] = useState("INITIALIZING HANIF NUGRAHA...");
   const [isExiting, setIsExiting] = useState(false);
-
-  const bootSequences = [
-    "GADJAH MADA UNIVERSITY..",
-    "IOT ENGINEER..",
-    "IT CODING TEACHER..",
-    "SOFTWARE ENGINEER..",
-    "READY...?!"
-  ];
-
-  const intervalRef = React.useRef<number | null>(null);
+  const bootText = bootSequences[Math.min(bootSequences.length - 1, Math.floor(progress * bootSequences.length / 100))];
 
   useEffect(() => {
-    // Lock scroll
-    document.body.style.overflow = 'hidden';
-
-    // Simulate progress
-    intervalRef.current = window.setInterval(() => {
-      setProgress(prev => {
-        // PURE function: no side effects like clearInterval here!
-        // Increment progress rapidly
-        const next = prev + Math.floor(Math.random() * 10) + 1;
-        return next >= 100 ? 100 : next;
-      });
-    }, 120);
-
-    // Boot text sequencer
-    let textIndex = 0;
-    const textInterval = setInterval(() => {
-      if (textIndex < bootSequences.length) {
-        setBootText(bootSequences[textIndex]);
-        textIndex++;
-      }
-    }, 500);
+    const scrollRoot = document.documentElement;
+    const previousOverflow = scrollRoot.style.overflow;
+    scrollRoot.style.overflow = 'hidden';
+    const start = performance.now();
+    const interval = window.setInterval(() => {
+      setProgress(Math.min(100, Math.round((performance.now() - start) / duration * 100)));
+    }, 48);
+    let exitTimer = 0;
+    const completeTimer = window.setTimeout(() => {
+      window.clearInterval(interval);
+      setProgress(100);
+      exitTimer = window.setTimeout(() => setIsExiting(true), holdDuration);
+    }, duration);
 
     return () => {
-      if (intervalRef.current !== null) clearInterval(intervalRef.current);
-      clearInterval(textInterval);
+      window.clearInterval(interval);
+      window.clearTimeout(completeTimer);
+      window.clearTimeout(exitTimer);
+      scrollRoot.style.overflow = previousOverflow;
     };
-  }, []);
-
-  useEffect(() => {
-    if (progress === 100) {
-      if (intervalRef.current !== null) clearInterval(intervalRef.current);
-      setTimeout(() => {
-        // Trigger the diagonal split animation
-        setIsExiting(true);
-        setTimeout(() => {
-          // Tell App.tsx to unmount after animation completes
-          document.body.style.overflow = 'unset';
-          onComplete();
-        }, 1000); // Wait for the split animation to fully clear the screen
-      }, 500); // Hold at 100% briefly
-    }
-  }, [progress, onComplete]);
+  }, [duration, holdDuration]);
 
   return (
-    <AnimatePresence>
+    <AnimatePresence onExitComplete={onComplete}>
       {!isExiting && (
-        <React.Fragment key="loading-screen-fragments">
+        <motion.div key="loading-screen" exit="exit">
           {/* Diagonal Background Top-Left */}
           <motion.div
             className="val-loading-bg val-loading-bg-top-left"
-            exit={{ x: '-100vw', y: '-100vh' }}
-            transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
+            variants={{ exit: reduceMotion ? { opacity: 0 } : { x: '-100vw', y: '-100vh' } }}
+            transition={{ delay: reduceMotion ? 0 : 0.16, duration: reduceMotion ? 0.2 : 0.8, ease: [0.65, 0, 0.24, 1] }}
           />
 
           {/* Diagonal Background Bottom-Right */}
           <motion.div
             className="val-loading-bg val-loading-bg-bottom-right"
-            exit={{ x: '100vw', y: '100vh' }}
-            transition={{ duration: 0.9, ease: [0.76, 0, 0.24, 1] }}
+            variants={{ exit: reduceMotion ? { opacity: 0 } : { x: '100vw', y: '100vh' } }}
+            transition={{ delay: reduceMotion ? 0 : 0.16, duration: reduceMotion ? 0.2 : 0.8, ease: [0.65, 0, 0.24, 1] }}
           />
 
           {/* Inner Content (Fades out first before split fully reveals) */}
           <motion.div
             className="val-inner-content"
-            exit={{ opacity: 0, scale: 1.1 }}
-            transition={{ duration: 0.4, ease: "easeOut" }}
+            variants={{ exit: { opacity: 0 } }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
           >
             {/* Decorative Background Elements */}
             <div className="val-bg-logo">HN</div>
@@ -106,10 +87,10 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
                 </div>
                 <div className="val-progress-bar-bg">
                   <motion.div
-                    className="val-progress-bar-fill"
-                    initial={{ width: "0%" }}
-                    animate={{ width: `${progress}%` }}
-                    transition={{ ease: "linear", duration: 0.2 }}
+                    className="val-progress-bar-fill" style={{ originX: 0 }}
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ ease: "linear", duration: duration / 1000 }}
                   />
                 </div>
               </div>
@@ -121,7 +102,7 @@ const LoadingScreen: React.FC<LoadingScreenProps> = ({ onComplete }) => {
               <div className="val-decal bottom-right"></div>
             </div>
           </motion.div>
-        </React.Fragment>
+        </motion.div>
       )}
     </AnimatePresence>
   );

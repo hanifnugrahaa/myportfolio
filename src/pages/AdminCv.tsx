@@ -113,7 +113,7 @@ function CvVersions({ language }: { language: CvLanguage }) {
           <label className="text-sm">Nama versi<input name="label" required maxLength={100} defaultValue={editing.label} className={input} /></label>
           <label className="text-sm">URL PDF publik<input name="url" required maxLength={2048} inputMode="url" value={editing.url}
             onChange={event => setEditing({ ...editing, url: event.target.value })} className={input} /></label>
-          <PortfolioUpload types={['application/pdf']} disabled={busy} onPending={setUploading}
+          <PortfolioUpload label="Unggah PDF" types={['application/pdf']} disabled={busy} onPending={setUploading}
             onUploaded={(_, url) => setEditing(current => current ? { ...current, url } : null)} />
           {catalog?.activeId === editing.id && <p className="text-sm text-neutral-400">Perubahan URL versi aktif langsung berlaku di portofolio.</p>}
           <div className="flex justify-end gap-2">

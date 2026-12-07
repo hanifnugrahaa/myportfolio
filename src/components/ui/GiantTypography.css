@@ -20,6 +20,12 @@
   will-change: transform;
 }
 
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  .giant-typography-container {
+    filter: var(--scroll-motion-blur, none);
+  }
+}
+
 .giant-text {
   font-family: 'Playfair Display', 'Georgia', serif;
   font-size: clamp(6rem, 15vw, 15rem);

@@ -10,7 +10,7 @@ import './Hero.css';
 
 const HERO_PHOTO = '/assets/images/hero-photo.png';
 
-function Hero() {
+function Hero({ introPending }: { introPending: boolean }) {
   const { t } = useTranslation();
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -30,20 +30,6 @@ function Hero() {
 
     // Condition 1: User prefers animations (no-preference)
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-      // Stage entrance (photo + both text layers move together)
-      tl.fromTo(stageRef.current,
-        { opacity: 0, y: 60, scale: 0.95 },
-        { opacity: 1, y: 0, scale: 1, duration: 1.2 }
-      );
-
-      tl.fromTo([glassCardRef.current, techCardRef.current, ctaCardRef.current],
-        { opacity: 0, y: 40 },
-        { opacity: 1, y: 0, duration: 0.8, stagger: 0.1 },
-        '-=0.5'
-      );
-
       // Scroll parallax — text layers move at different speed than photo
       // Both text layers must move TOGETHER to stay aligned
       const textLayers = [solidTextRef.current, outlineTextRef.current];
@@ -86,20 +72,11 @@ function Hero() {
 
     });
 
-    // Condition 2: User prefers reduced motion
-    mm.add("(prefers-reduced-motion: reduce)", () => {
-      // Simple fade-in without scaling or parallax
-      gsap.fromTo([stageRef.current, glassCardRef.current, techCardRef.current, ctaCardRef.current],
-        { opacity: 0 },
-        { opacity: 1, duration: 1, stagger: 0.2 }
-      );
-    });
-
     return () => mm.revert();
   }, { scope: sectionRef });
 
   return (
-    <section ref={sectionRef} className="hero-section">
+    <section ref={sectionRef} className="hero-section" data-intro-pending={introPending ? '' : undefined} inert={introPending}>
       {/* Tategaki Watermark */}
       <div className="hero-tategaki">
         ソフトウェアエンジニア

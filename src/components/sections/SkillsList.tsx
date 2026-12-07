@@ -14,11 +14,12 @@ const SkillsList: React.FC = () => {
   useGSAP(() => {
     if (!containerRef.current || !layersRef.current) return;
 
-    const layers = gsap.utils.toArray('.skill-layer') as HTMLElement[];
-    let mm = gsap.matchMedia();
+    const layers = gsap.utils.toArray<HTMLElement>('.skill-layer');
+    const imprints = gsap.utils.toArray<HTMLElement>('.skill-layer-impact');
+    const mm = gsap.matchMedia();
 
     // Desktop Animation (2x2 Grid)
-    mm.add("(min-width: 768px)", () => {
+    mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
       // Set initial state for the layers (3D Stack)
       gsap.set(layers, {
         z: (i) => i * -60,
@@ -66,12 +67,20 @@ const SkillsList: React.FC = () => {
         ease: 'power2.inOut'
       }, 0);
 
-      // Add a dummy tween at the end for the scroll lock (15% of the total pin distance)
-      tl.to({}, { duration: 0.15 });
+      // All four cards land together once the grid has finished unpacking.
+      tl.to(layers, { scale: 0.96, duration: 0.035, ease: 'power3.in' }, 0.85);
+      tl.fromTo(imprints, { opacity: 0.8, scale: 0.96 }, {
+        opacity: 0,
+        scale: 1.055,
+        duration: 0.115,
+        ease: 'power2.out',
+        immediateRender: false,
+      }, 0.885);
+      tl.to(layers, { scale: 1, duration: 0.065, ease: 'back.out(1.4)' }, 0.885);
     });
 
     // Mobile Animation (Normal Flow)
-    mm.add("(max-width: 767px)", () => {
+    mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
       // Reset any desktop 3D properties explicitly just in case
       gsap.set(layersRef.current, {
         clearProps: "all"
@@ -100,6 +109,7 @@ const SkillsList: React.FC = () => {
       });
     });
 
+    return () => mm.revert();
   }, { scope: containerRef });
 
   return (
@@ -121,6 +131,7 @@ const SkillsList: React.FC = () => {
               key={index}
               className="skill-layer md:absolute md:top-0 md:left-0 w-full h-auto md:h-full bg-card/90 border border-primary/30 rounded-xl p-5 flex flex-col shadow-lg md:shadow-none"
             >
+              <span className="skill-layer-impact" aria-hidden="true" />
               <div className="text-xs md:text-sm font-mono mb-4 border-b pb-2 flex justify-between items-center" style={{ color: 'var(--text-primary)', borderColor: 'var(--border-color)' }}>
                 <span>[LAYER_0{index + 1}]</span>
                 <span className="font-bold">{category.title.toUpperCase()}</span>

@@ -42,25 +42,23 @@ function Portfolio() {
   // Custom hook to trigger Terminal Mode on "hacker" typing
   const { success: isTerminalMode, setSuccess: setIsTerminalMode } = useSecretCode('hacker');
 
-  // Ultimate fix for GSAP teleporting bug: observe height changes
   useEffect(() => {
-    const resizeObserver = new ResizeObserver(() => {
-      ScrollTrigger.sort();
-      ScrollTrigger.refresh();
-    });
     const main = document.querySelector('.main-content-layer');
-    if (main) resizeObserver.observe(main);
-    
-    // Also refresh periodically just in case images are very slow
-    const interval = setInterval(() => {
-      ScrollTrigger.refresh();
-    }, 1500);
-    
+    if (!main) return;
+    let frame = 0;
+    const resizeObserver = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+      });
+    });
+    resizeObserver.observe(main);
     return () => {
       resizeObserver.disconnect();
-      clearInterval(interval);
+      cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [isTerminalMode]);
 
   return (
     <>
@@ -71,11 +69,11 @@ function Portfolio() {
           <ThemeTransitionOverlay isActive={isTransitioningTheme} />
           {isBooting && <LoadingScreen onComplete={() => setIsBooting(false)} />}
 
-          <Header toggleTheme={toggleTheme} theme={theme} />
+          <Header toggleTheme={toggleTheme} theme={theme} introPending={isBooting} />
 
           <main className="main-content-layer">
             <section id="home">
-              <Hero />
+              <Hero introPending={isBooting} />
             </section>
             <div className="content-wrapper">
               <AnimatedSection id="about">

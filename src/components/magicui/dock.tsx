@@ -2,8 +2,8 @@
 
 import { cn } from "../../lib/utils";
 import { cva, type VariantProps } from "class-variance-authority";
-import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from "framer-motion";
-import React, { useRef, useState } from "react";
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "framer-motion";
+import React, { useRef } from "react";
 
 export interface DockProps extends VariantProps<typeof dockVariants> {
   className?: string;
@@ -13,10 +13,10 @@ export interface DockProps extends VariantProps<typeof dockVariants> {
 }
 
 const DEFAULT_MAGNIFICATION = 60;
-const DEFAULT_DISTANCE = 140;
+const DEFAULT_DISTANCE = 64;
 
 const dockVariants = cva(
-  "mx-auto w-max h-full p-2 flex items-end rounded-full border border-neutral-700 bg-neutral-900/80 backdrop-blur-md shadow-xl",
+  "group/dock relative isolate mx-auto w-max h-full p-2 flex items-end",
 );
 
 export const Dock = React.forwardRef<HTMLDivElement, DockProps>(
@@ -33,13 +33,13 @@ export const Dock = React.forwardRef<HTMLDivElement, DockProps>(
     const mouseX = useMotionValue(Infinity);
 
     const renderChildren = () => {
-      return React.Children.map(children, (child: any) => {
-        if (React.isValidElement(child)) {
+      return React.Children.map(children, (child) => {
+        if (React.isValidElement<DockIconProps>(child) && child.type === DockIcon) {
           return React.cloneElement(child, {
             mouseX,
             magnification,
             distance,
-          } as any);
+          });
         }
         return child;
       });
@@ -48,11 +48,16 @@ export const Dock = React.forwardRef<HTMLDivElement, DockProps>(
     return (
       <motion.div
         ref={ref}
-        onMouseMove={(e) => mouseX.set(e.pageX)}
-        onMouseLeave={() => mouseX.set(Infinity)}
+        onPointerMove={event => {
+          if (event.pointerType === "mouse") mouseX.set(event.clientX);
+        }}
+        onPointerLeave={() => mouseX.set(Infinity)}
+        onPointerCancel={() => mouseX.set(Infinity)}
         {...props}
         className={cn(dockVariants({ className }), className)}
       >
+        <span aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 origin-bottom rounded-full border border-neutral-700 bg-neutral-900/80 shadow-xl sm:backdrop-blur-md motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover/dock:scale-[1.12]" />
         {renderChildren()}
       </motion.div>
     );
@@ -65,7 +70,7 @@ export interface DockIconProps {
   size?: number;
   magnification?: number;
   distance?: number;
-  mouseX?: any;
+  mouseX?: MotionValue<number>;
   className?: string;
   children?: React.ReactNode;
   onClick?: () => void;
@@ -80,56 +85,47 @@ export const DockIcon = ({
   className,
   children,
   onClick,
-  ...props
+  title,
 }: DockIconProps) => {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const idleX = useMotionValue(Infinity);
+  const reduceMotion = useReducedMotion();
 
-  const distanceCalc = useTransform(mouseX, (val: number) => {
+  const distanceCalc = useTransform(mouseX ?? idleX, (val) => {
     const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
     return val - bounds.x - bounds.width / 2;
   });
 
-  const widthSync = useTransform(
+  const targetScale = useTransform(
     distanceCalc,
     [-distance, 0, distance],
-    [size, magnification, size],
+    [1, magnification / size, 1],
   );
 
-  const width = useSpring(widthSync, {
-    mass: 0.1,
-    stiffness: 150,
-    damping: 12,
-  });
-
-  const [hovered, setHovered] = useState(false);
+  const scale = useSpring(targetScale, { stiffness: 340, damping: 28, mass: 0.45 });
+  const y = useTransform(scale, value => (1 - value) * 20);
 
   return (
-    <motion.div
+    <button
       ref={ref}
-      style={{ width }}
+      type="button"
+      aria-label={title}
+      style={{ width: size, height: size }}
       onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      whileTap={{ scale: 0.85, y: 5 }}
       className={cn(
-        "relative flex aspect-square cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-neutral-800 border border-transparent hover:border-neutral-700",
+        "group relative grid shrink-0 cursor-pointer place-items-center rounded-full hover:z-10 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
         className,
       )}
-      {...props}
     >
-      <AnimatePresence>
-        {hovered && props.title && (
-          <motion.div
-            initial={{ opacity: 0, y: 10, scale: 0.8 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 5, scale: 0.8 }}
-            className="absolute -top-12 px-3 py-1.5 bg-neutral-800 border border-neutral-600 text-white text-xs font-semibold rounded-lg shadow-2xl whitespace-nowrap pointer-events-none z-50"
-          >
-            {props.title}
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {children}
-    </motion.div>
+      <motion.span style={reduceMotion ? undefined : { scale, y }} aria-hidden="true"
+        className="pointer-events-none grid size-full place-items-center rounded-full group-hover:bg-neutral-800 group-focus-visible:bg-neutral-800">
+        <span className="grid place-items-center motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out motion-safe:group-hover:scale-110">
+          {children}
+        </span>
+      </motion.span>
+      {title && <span aria-hidden="true" className="pointer-events-none absolute bottom-[calc(100%+0.75rem)] z-50 whitespace-nowrap rounded-lg border border-neutral-600 bg-neutral-800 px-3 py-1.5 text-xs font-semibold text-white opacity-0 group-focus-visible:opacity-100 motion-safe:transition-opacity [@media(hover:hover)]:group-hover:opacity-100">
+        {title}
+      </span>}
+    </button>
   );
 };

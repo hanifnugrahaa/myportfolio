@@ -44,12 +44,13 @@ const DataFlowWire: React.FC = () => {
         start: 'top 75%',
         end: 'bottom 25%',
         scrub: 0.5,
+        invalidateOnRefresh: true,
       }
     });
 
     // 10 duration base for easy percentage calculation (10 = 100%)
     tl.to(centerLineRef.current, { scaleY: 1, ease: 'none', duration: 10 }, 0);
-    tl.to(dotRef.current, { top: '100%', ease: 'none', duration: 10 }, 0);
+    tl.to(dotRef.current, { y: () => containerRef.current?.clientHeight ?? 0, ease: 'none', duration: 10 }, 0);
 
     const animateNode = (lineRef: React.RefObject<HTMLDivElement | null>, textRef: React.RefObject<HTMLDivElement | null>, time: number) => {
       tl.to(lineRef.current, { scaleX: 1, ease: 'power2.out', duration: 0.6 }, time);

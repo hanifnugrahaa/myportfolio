@@ -20,3 +20,26 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+
+.skill-layer-impact {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent-color);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-stack-container .transform-style-3d {
+    display: grid;
+    height: auto;
+    max-width: 62rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  }
+
+  .skills-stack-container .skill-layer {
+    position: relative;
+    height: auto;
+  }
+}

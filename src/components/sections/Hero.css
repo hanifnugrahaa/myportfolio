@@ -14,6 +14,34 @@
   background: var(--bg-primary);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .main-header,
+  .hero-section > :is(.hero-stage, .hero-tategaki, .hero-glass-card, .hero-cta-card, .hero-tech-card) {
+    animation: portfolio-intro 520ms cubic-bezier(0.25, 0.8, 0.25, 1) backwards;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+
+  .main-header { --intro-y: -24px; }
+  .hero-stage { --intro-delay: 160ms; --intro-y: 42px; }
+  .hero-tategaki { --intro-delay: 260ms; --intro-y: 0px; }
+  .hero-glass-card { --intro-delay: 350ms; --intro-x: -32px; }
+  .hero-cta-card { --intro-delay: 520ms; --intro-x: -32px; }
+  .hero-tech-card { --intro-delay: 690ms; --intro-x: 32px; }
+
+  .main-header[data-intro-pending],
+  .hero-section[data-intro-pending] > :is(.hero-stage, .hero-tategaki, .hero-glass-card, .hero-cta-card, .hero-tech-card) {
+    animation-play-state: paused;
+  }
+
+  .hero-section[data-intro-pending] > .hero-scroll-indicator {
+    visibility: hidden;
+  }
+}
+
+@keyframes portfolio-intro {
+  from { opacity: 0; translate: var(--intro-x, 0px) var(--intro-y, 0px); }
+}
+
 /* ── CENTRAL STAGE ── */
 .hero-stage {
   position: relative;

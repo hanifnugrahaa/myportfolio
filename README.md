@@ -32,7 +32,7 @@ A state-of-the-art, highly interactive personal portfolio built with React 19, V
 
 ## Managing portfolio posts
 
-Open `/admin` and select **Projects** or **Activities**. Paste a direct public HTTPS URL, select **Foto** or **Video**, and click **Tambah media**. The editor supports up to 10 slides. The first slide is the public cover. Use the arrow buttons to reorder and **Simpan** to publish. Supabase stores the ordered URLs and media types. Use **Unggah file publik** to upload photos and videos up to 50 MB each. Use links that open the file itself without login. For video, use a browser-playable file such as MP4 or WebM.
+Open `/admin` and select **Projects** or **Activities**. Use **Unggah foto atau video** to upload files up to 50 MB each. For a file hosted elsewhere, open **Tambahkan lewat link**, paste its direct public HTTPS URL, select **Foto** or **Video**, and click **Tambah link**. The editor supports up to 10 slides. The first slide is the public cover. Use the arrow buttons to reorder and **Simpan** to publish. Supabase stores the ordered URLs and media types.
 
 Existing projects still read their original `imageUrl`. The built-in activities have stable `legacy-*` IDs. Editing one stores an override in `activities`, and deleting one stores a marker so it stays hidden across reloads. The public gallery shows activities with media.
 
