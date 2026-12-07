@@ -1,8 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { signInWithEmailAndPassword } from 'firebase/auth';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { auth } from '../lib/firebase';
+import { supabase } from '../lib/supabase';
 import styles from './Login.module.css';
 
 const field = `${styles.field} mt-2 block w-full rounded-xl px-3.5 py-3 text-base text-white`;
@@ -23,7 +22,12 @@ export default function Login() {
     setError(false);
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
+      const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
+      if (data.user.app_metadata.portfolio_admin !== true) {
+        await supabase.auth.signOut();
+        throw new Error('Admin access required');
+      }
       navigate('/admin', { replace: true });
     } catch {
       setError(true);

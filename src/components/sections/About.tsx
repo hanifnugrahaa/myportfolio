@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from 'react-i18next';
 import DocumentModal from '../ui/DocumentModal';
 import { cvDocuments } from '../../lib/cvVersions';
-import { watchPublicCv, type PublicCv } from '../../lib/cvFirestore';
+import { watchPublicCv, type PublicCv } from '../../lib/cvStore';
 
 type CvSelection = { cv: PublicCv; title: string };
 

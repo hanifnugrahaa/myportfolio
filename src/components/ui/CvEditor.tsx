@@ -99,7 +99,7 @@ export default function CvEditor({ language, storageKey, label, content, canSave
       if (await onSave(name.trim(), serialized)) {
         try { localStorage.removeItem(key); } catch { /* Cloud version is already saved. */ }
         onClose();
-      } else setNotice('Draft gagal disimpan ke Firestore. Kamu masih bisa menyimpannya di browser.');
+      } else setNotice('Draft gagal disimpan ke Supabase. Kamu masih bisa menyimpannya di browser.');
     } finally {
       setBusy(false);
     }

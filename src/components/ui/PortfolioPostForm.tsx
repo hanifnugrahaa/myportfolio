@@ -3,6 +3,9 @@ import { ArrowDown, ArrowUp, Film, ImagePlus, Trash2, X } from 'lucide-react';
 import { getPortfolioMedia, maxMediaCount, moveMedia, parseMediaUrl } from '../../lib/portfolioMedia';
 import { getActivityText } from '../../lib/portfolioActivities';
 import type { Activity, PortfolioMedia, Project } from '../../data';
+import PortfolioUpload from './PortfolioUpload';
+
+const uploadTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm'];
 
 type DraftSlide = PortfolioMedia & { id: string };
 export type PortfolioEditor = { kind: 'projects'; post?: Project & { id: string } }
@@ -29,6 +32,7 @@ export default function PortfolioPostForm({ editor, onClose, onSave }: {
   const [slides, setSlides] = useState<DraftSlide[]>(() =>
     getPortfolioMedia(editor.post ?? {}).map(slide => ({ ...slide, id: crypto.randomUUID() })));
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [mediaType, setMediaType] = useState<PortfolioMedia['type']>('image');
@@ -59,7 +63,7 @@ export default function PortfolioPostForm({ editor, onClose, onSave }: {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current) return;
+    if (pending.current || uploading) return;
     setError('');
     const fields = new FormData(event.currentTarget);
     const get = (key: string) => String(fields.get(key) ?? '').trim();
@@ -91,7 +95,7 @@ export default function PortfolioPostForm({ editor, onClose, onSave }: {
       onClose();
     } catch (cause) {
       console.error('Could not save portfolio post', cause);
-      setError('Posting gagal disimpan. Periksa koneksi dan izin Firebase, lalu coba lagi.');
+      setError('Posting gagal disimpan. Periksa koneksi dan izin Supabase, lalu coba lagi.');
     } finally {
       pending.current = false;
       setSaving(false);
@@ -102,7 +106,7 @@ export default function PortfolioPostForm({ editor, onClose, onSave }: {
     <dialog ref={dialog} className="m-auto max-h-[94dvh] w-[min(95vw,68rem)] overflow-hidden rounded-2xl border border-neutral-700 bg-neutral-900 text-white shadow-2xl backdrop:bg-black/75"
       aria-labelledby="portfolio-editor-title" onCancel={event => {
         event.preventDefault();
-        if (!pending.current) onClose();
+        if (!pending.current && !uploading) onClose();
       }}>
       <form onSubmit={save} className="flex max-h-[92dvh] flex-col">
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-neutral-800 px-4 py-4 sm:px-6">
@@ -112,13 +116,13 @@ export default function PortfolioPostForm({ editor, onClose, onSave }: {
             </h2>
             {postTitle && <p className="mt-1 line-clamp-1 text-sm text-neutral-400 wrap-anywhere">{postTitle}</p>}
           </div>
-          <button type="button" onClick={onClose} disabled={saving} aria-label="Tutup editor"
+          <button type="button" onClick={onClose} disabled={saving || uploading} aria-label="Tutup editor"
             className="rounded-lg p-2 text-neutral-300 hover:bg-neutral-800 hover:text-white disabled:opacity-40">
             <X size={20} aria-hidden="true" />
           </button>
         </header>
         <div data-lenis-prevent className="min-h-0 min-w-0 flex-auto overflow-y-auto">
-          <fieldset disabled={saving} className="min-w-0">
+          <fieldset disabled={saving || uploading} className="min-w-0">
             <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
               <section className="grid min-w-0 grid-cols-1 content-start gap-4 p-4 sm:p-6">
                 <h3 className="text-base font-semibold">Detail posting</h3>
@@ -165,7 +169,11 @@ export default function PortfolioPostForm({ editor, onClose, onSave }: {
                     setSlides([...slides, slide]);
                     setMediaUrl('');
                   }}>Tambah media</button>
-                  <p className="col-span-full text-xs text-neutral-400">Pakai URL langsung yang bisa dibuka tanpa login.</p>
+                  <p className="col-span-full text-xs text-neutral-400">Pakai URL publik atau unggah file langsung.</p>
+                  <PortfolioUpload types={uploadTypes} disabled={slides.length >= maxMediaCount || saving}
+                    onPending={setUploading} onUploaded={(file, url) => {
+                      setSlides(current => [...current, { id: crypto.randomUUID(), url, type: file.type.startsWith('video/') ? 'video' : 'image' }]);
+                    }} />
                 </div>
                 {slides.length > 0 && <div>
                   <h4 className="mb-2 text-sm font-medium text-neutral-200">Urutan slide</h4>
@@ -195,8 +203,8 @@ export default function PortfolioPostForm({ editor, onClose, onSave }: {
           {error && <p role="alert" className="mb-2 text-sm text-red-300">{error}</p>}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {saving && <p role="status" className="mr-auto text-sm text-neutral-400">Menyimpan posting…</p>}
-            <button type="button" className={buttonStyle} disabled={saving} onClick={onClose}>Batal</button>
-            <button type="submit" disabled={saving} className="rounded-lg bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200 disabled:opacity-50">{saving ? 'Menyimpan…' : 'Simpan'}</button>
+            <button type="button" className={buttonStyle} disabled={saving || uploading} onClick={onClose}>Batal</button>
+            <button type="submit" disabled={saving || uploading} className="rounded-lg bg-white px-4 py-2 font-semibold text-black hover:bg-neutral-200 disabled:opacity-50">{saving ? 'Menyimpan…' : 'Simpan'}</button>
           </div>
         </footer>
       </form>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { ExternalLink, FileText, Pencil, Plus } from 'lucide-react';
-import { saveCvChange, watchCvCatalog } from '../lib/cvFirestore';
+import PortfolioUpload from '../components/ui/PortfolioUpload';
+import { saveCvChange, watchCvCatalog } from '../lib/cvStore';
 import { cvDocuments, cvLanguages, cvUrl, defaultCvCatalog, type CvCatalog, type CvChange, type CvLanguage, type CvVersion } from '../lib/cvVersions';
 
 const control = 'rounded-lg border border-neutral-700 bg-neutral-800 px-3 py-2 text-sm font-medium hover:bg-neutral-700 disabled:opacity-50';
@@ -10,9 +11,10 @@ const CvEditor = lazy(() => import('../components/ui/CvEditor'));
 function CvVersions({ language }: { language: CvLanguage }) {
   const [catalog, setCatalog] = useState<CvCatalog>();
   const [readError, setReadError] = useState(false);
-  const [editing, setEditing] = useState<CvVersion | null>(null);
+  const [editing, setEditing] = useState<Extract<CvVersion, { url: string }> | null>(null);
   const [authoring, setAuthoring] = useState<{ version?: CvVersion } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => watchCvCatalog(language, next => {
@@ -23,7 +25,7 @@ function CvVersions({ language }: { language: CvLanguage }) {
   const displayedCatalog = catalog ?? (readError ? defaultCvCatalog(language) : undefined);
 
   async function apply(change: CvChange) {
-    if (busy) return false;
+    if (busy || uploading) return false;
     setBusy(true);
     setError('');
     try {
@@ -32,7 +34,7 @@ function CvVersions({ language }: { language: CvLanguage }) {
       return true;
     } catch (cause) {
       console.error('Could not update CV', cause);
-      setError('Perubahan gagal disimpan. Coba lagi atau periksa izin Firestore.');
+      setError('Perubahan gagal disimpan. Coba lagi atau periksa izin Supabase.');
       return false;
     } finally {
       setBusy(false);
@@ -41,7 +43,7 @@ function CvVersions({ language }: { language: CvLanguage }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!editing) return;
+    if (!editing || uploading) return;
     const fields = new FormData(event.currentTarget);
     const label = String(fields.get('label')).trim();
     const url = cvUrl(language, String(fields.get('url')).trim());
@@ -57,11 +59,11 @@ function CvVersions({ language }: { language: CvLanguage }) {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 p-4">
         <h2 className="flex items-center gap-2 text-lg font-semibold"><FileText size={18} className="text-sky-300" aria-hidden="true" /> {cvDocuments[language].title}</h2>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={`${control} inline-flex items-center gap-2 !bg-white !text-neutral-950`}
+          <button type="button" className={`${control} inline-flex items-center gap-2 !bg-white !text-neutral-950`} disabled={uploading}
             onClick={() => { setAuthoring({}); setError(''); }}>
             <Pencil size={16} aria-hidden="true" /> Buat CV
           </button>
-          <button type="button" className={`${control} inline-flex items-center gap-2`} disabled={!catalog || busy || readError}
+          <button type="button" className={`${control} inline-flex items-center gap-2`} disabled={!catalog || busy || uploading || readError}
             onClick={() => { setEditing({ id: crypto.randomUUID(), label: '', url: '' }); setError(''); }}>
             <Plus size={16} aria-hidden="true" /> Tambah versi
           </button>
@@ -70,7 +72,7 @@ function CvVersions({ language }: { language: CvLanguage }) {
       {readError && (
         <p role="alert" className="border-b border-neutral-800 px-4 py-3 text-sm text-neutral-300">
           {catalog ? 'Menampilkan versi terakhir yang berhasil dimuat.' : 'Menampilkan PDF bawaan portofolio.'}{' '}
-          Pengelolaan versi memerlukan akses ke katalog CV di Firestore.
+          Pengelolaan versi memerlukan akses ke katalog CV di Supabase.
         </p>
       )}
       {!displayedCatalog ? <p role="status" className="p-4 text-sm text-neutral-400">Memuat versi…</p>
@@ -89,13 +91,14 @@ function CvVersions({ language }: { language: CvLanguage }) {
                     Buka PDF <ExternalLink size={14} aria-hidden="true" />
                   </a>}
                   {version.content ? (
-                    <button type="button" className={control} disabled={busy} onClick={() => setAuthoring({ version })}>
+                    <button type="button" className={control} disabled={busy || uploading} onClick={() => setAuthoring({ version })}>
                       {active ? 'Buat revisi' : 'Edit isi CV'}
                     </button>
-                  ) : !readError && <button type="button" className={control} disabled={busy} onClick={() => { setEditing(version); setError(''); }}>Edit</button>}
+                  ) : !readError && version.url !== undefined && <button type="button" className={control} disabled={busy || uploading}
+                    onClick={() => { setEditing({ id: version.id, label: version.label, url: version.url! }); setError(''); }}>Edit</button>}
                   {!active && !readError && <>
-                    <button type="button" className={control} disabled={busy} onClick={() => void apply({ type: 'publish', id: version.id })}>Tampilkan</button>
-                    <button type="button" className={`${control} text-red-300`} disabled={busy} onClick={() => {
+                    <button type="button" className={control} disabled={busy || uploading} onClick={() => void apply({ type: 'publish', id: version.id })}>Tampilkan</button>
+                    <button type="button" className={`${control} text-red-300`} disabled={busy || uploading} onClick={() => {
                       if (window.confirm(`Hapus versi ${version.label}?`)) void apply({ type: 'delete', id: version.id });
                     }}>Hapus</button>
                   </>}
@@ -108,11 +111,14 @@ function CvVersions({ language }: { language: CvLanguage }) {
         <form key={editing.id} onSubmit={submit} className="grid gap-3 border-t border-neutral-800 p-4">
           <h3 className="font-semibold">{catalog?.versions.some(version => version.id === editing.id) ? 'Edit versi' : 'Versi baru'}</h3>
           <label className="text-sm">Nama versi<input name="label" required maxLength={100} defaultValue={editing.label} className={input} /></label>
-          <label className="text-sm">URL PDF publik<input name="url" required maxLength={2048} inputMode="url" defaultValue={editing.url} className={input} /></label>
+          <label className="text-sm">URL PDF publik<input name="url" required maxLength={2048} inputMode="url" value={editing.url}
+            onChange={event => setEditing({ ...editing, url: event.target.value })} className={input} /></label>
+          <PortfolioUpload types={['application/pdf']} disabled={busy} onPending={setUploading}
+            onUploaded={(_, url) => setEditing(current => current ? { ...current, url } : null)} />
           {catalog?.activeId === editing.id && <p className="text-sm text-neutral-400">Perubahan URL versi aktif langsung berlaku di portofolio.</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" className={control} disabled={busy} onClick={() => { setEditing(null); setError(''); }}>Batal</button>
-            <button type="submit" className={control} disabled={busy}>{busy ? 'Menyimpan…' : 'Simpan versi'}</button>
+            <button type="button" className={control} disabled={busy || uploading} onClick={() => { setEditing(null); setError(''); }}>Batal</button>
+            <button type="submit" className={control} disabled={busy || uploading}>{busy ? 'Menyimpan…' : 'Simpan versi'}</button>
           </div>
         </form>
       )}

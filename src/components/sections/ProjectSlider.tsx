@@ -7,8 +7,7 @@ import { useGSAP } from '@gsap/react';
 import ProjectCard from '../ui/ProjectCard';
 import ProjectModal from '../ui/ProjectModal';
 import { Project } from '../../data';
-import { db } from '../../lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { readProjects } from '../../lib/portfolioStore';
 import './ProjectSlider.css';
 
 const ProjectSlider: React.FC = () => {
@@ -21,12 +20,7 @@ const ProjectSlider: React.FC = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const querySnapshot = await getDocs(collection(db, 'projects'));
-        const projs: Project[] = [];
-        querySnapshot.forEach((doc) => {
-          projs.push(doc.data() as Project);
-        });
-        setProjectsList(projs);
+        setProjectsList(await readProjects());
       } catch (error) {
         console.error("Error fetching projects:", error);
       } finally {

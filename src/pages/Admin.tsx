@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { collection, getDocs, addDoc, setDoc, updateDoc, deleteDoc, doc, runTransaction } from 'firebase/firestore';
-import { signOut } from 'firebase/auth';
-import { db, auth } from '../lib/firebase';
+import { readProjects, writePortfolio, deletePortfolio } from '../lib/portfolioStore';
+import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import type { Activity, Project } from '../data';
 import { RetroGrid } from '../components/magicui/retro-grid';
@@ -36,12 +35,7 @@ const Admin: React.FC = () => {
   const fetchProjects = async () => {
     setLoading(true);
     try {
-      const querySnapshot = await getDocs(collection(db, 'projects'));
-      const projs: (Project & { id: string })[] = [];
-      querySnapshot.forEach((doc) => {
-        projs.push({ id: doc.id, ...doc.data() } as (Project & { id: string }));
-      });
-      setProjects(projs);
+      setProjects(await readProjects());
       setProjectsFailed(false);
     } catch (error) {
       console.error("Error fetching projects:", error);
@@ -56,27 +50,16 @@ const Admin: React.FC = () => {
   }, []);
 
   const handleLogout = async () => {
-    await signOut(auth);
+    const { error } = await supabase.auth.signOut();
+    if (error) { window.alert("Gagal keluar. Coba lagi."); return; }
     navigate('/');
   };
 
   async function savePost(post: Project | Activity) {
     if (!editor) return;
-    const posts = collection(db, editor.kind);
-    if (editor.post) {
-      const postRef = doc(posts, editor.post.id);
-      if (editor.kind === 'activities' && isLegacyActivity(editor.post.id)) {
-        await runTransaction(db, async transaction => {
-          const current = await transaction.get(postRef);
-          if (current.data()?.deleted === true) throw new Error('This activity has been deleted.');
-          transaction.set(postRef, post, { merge: true });
-        });
-      } else {
-        await updateDoc(postRef, { ...post });
-      }
-    } else {
-      await addDoc(posts, post);
-    }
+    const id = editor.post?.id ?? crypto.randomUUID();
+    const legacy = editor.kind === 'activities' && isLegacyActivity(id);
+    await writePortfolio(editor.kind, id, post, legacy ? 'upsert' : editor.post ? 'update' : 'insert');
     if (editor.kind === 'projects') await fetchProjects();
   }
 
@@ -85,9 +68,8 @@ const Admin: React.FC = () => {
     setActivityError('');
     setDeletingActivity(true);
     try {
-      const activity = doc(db, 'activities', id);
-      if (isLegacyActivity(id)) await setDoc(activity, { deleted: true });
-      else await deleteDoc(activity);
+      if (isLegacyActivity(id)) await writePortfolio('activities', id, { deleted: true }, 'upsert');
+      else await deletePortfolio('activities', id);
     } catch (error) {
       console.error('Could not delete activity', error);
       setActivityError('Aktivitas gagal dihapus. Coba lagi.');
@@ -100,7 +82,7 @@ const Admin: React.FC = () => {
     if (window.confirm("Are you sure you want to delete this project?")) {
       setLoading(true);
       try {
-        await deleteDoc(doc(db, 'projects', id));
+        await deletePortfolio('projects', id);
         await fetchProjects();
       } catch (error) {
         console.error("Error deleting project:", error);
@@ -183,7 +165,7 @@ const Admin: React.FC = () => {
                 </ShinyButton>
               </div>
               {activitiesStatus === 'loading' && <p role="status">Memuat aktivitas?</p>}
-              {activitiesStatus === 'error' && <p role="alert">Aktivitas gagal dimuat. Periksa izin Firestore dan muat ulang halaman.</p>}
+              {activitiesStatus === 'error' && <p role="alert">Aktivitas gagal dimuat. Periksa izin Supabase dan muat ulang halaman.</p>}
               {activityError && <p role="alert">{activityError}</p>}
               {activitiesStatus === 'ready' && activities.length === 0 && <p>Belum ada aktivitas.</p>}
               {activitiesStatus === 'ready' && (

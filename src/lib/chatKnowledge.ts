@@ -1,6 +1,5 @@
-import { skillCategories, myActivities, type Project } from '../data';
-import { db } from './firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { skillCategories, myActivities } from '../data';
+import { readProjects } from './portfolioStore';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -11,7 +10,6 @@ const skillsText = skillCategories
   .map((c) => `${c.title}: ${c.skills.join(', ')}`)
   .join('\n');
 
-// Projects will be fetched dynamically from Firestore
 
 const activitiesText = myActivities.map((a) => `- ${a.name}`).join('\n');
 
@@ -116,10 +114,7 @@ ${p.avoid.map((a) => `- ${a}`).join('\n')}
 export async function buildSystemPrompt(): Promise<string> {
   let projectsText = "Projects data unavailable.";
   try {
-    const querySnapshot = await getDocs(collection(db, 'projects'));
-    const projs: Project[] = [];
-    querySnapshot.forEach((doc) => projs.push(doc.data() as Project));
-    projectsText = projs
+    projectsText = (await readProjects())
       .map(p => `- ${p.name}: ${p.description} | Tech: ${p.techStack.join(', ')} | Link: ${p.githubUrl} | Metrics: ${p.metrics}`)
       .join('\n');
   } catch (error) {

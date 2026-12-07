@@ -3,7 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, Printer } from 'lucide-react';
-import type { PublicCv } from '../../lib/cvFirestore';
+import type { PublicCv } from '../../lib/cvStore';
 import { renderCvHtml } from '../../lib/cvAuthoring';
 import './DocumentModal.css';
 
